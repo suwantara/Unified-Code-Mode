@@ -1,7 +1,10 @@
 [Unit]
-Description=Check user skill inventory and link missing skills
+Description=Check user skill inventory and repair MCP client configs
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/ucm-skill-sync --apply
+# Register extra native MCP clients on this machine, e.g.:
+# Environment=UCM_EXTRA_CLIENTS=dokploy-siunhi
+ExecStart=%h/.local/bin/ucm-mcp-repair
 NoNewPrivileges=yes
 UMask=0077

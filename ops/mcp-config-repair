@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Re-add missing MCP server registrations; never touch unrelated config.
+
+Companion to native-clients.py for the daily timer: apps occasionally rewrite
+their config files and drop mcpServers/mcp_servers sections. This script adds
+only what is missing and reports entries whose command drifted.
+"""
+
+import glob
+import json
+import os
+import tomllib
+from pathlib import Path
+
+h = Path.home()
+gw = str(h / ".local/bin/cmcp-hybrid")
+nat = str(h / ".local/bin/ucm-native")
+extra = os.environ.get("UCM_EXTRA_CLIENTS", "").split()
+natives = ("github", "dokploy", *extra)
+
+# name -> expected command, per client shape below
+shapes = {
+    "claude": (
+        {"cmcp": {"command": gw, "type": "stdio"}},
+        {n: {"command": nat, "args": [n], "type": "stdio"} for n in natives},
+    ),
+    "copilot": (
+        {"cmcp": {"type": "local", "command": gw, "args": [], "tools": ["*"]}},
+        {n: {"type": "local", "command": nat, "args": [n], "tools": ["*"]} for n in natives},
+    ),
+    "agy": (
+        {"cmcp": {"command": gw, "disabled": False}},
+        {n: {"command": nat, "args": [n]} for n in natives},
+    ),
+}
+
+json_files = [
+    ("claude", h / ".claude.json"),
+    ("copilot", h / ".copilot/mcp-config.json"),
+    ("agy", h / ".gemini/config/mcp_config.json"),
+]
+toml_files = [("codex", h / ".codex/config.toml")]
+toml_files += [
+    ("codex-orca", Path(p)) for p in glob.glob(str(h / ".config/orca/codex-accounts/*/home/config.toml"))
+]
+
+
+def fix_json(client, path):
+    if not path.exists():
+        return [f"{client}: {path} tidak ada, dilewati"]
+    data = json.loads(path.read_text())
+    servers = data.setdefault("mcpServers", {})
+    want, native = shapes[client]
+    want = {**want, **native}
+    added, drifted = [], []
+    for name, conf in want.items():
+        if name not in servers:
+            servers[name] = conf
+            added.append(name)
+        elif servers[name].get("command") != conf["command"]:
+            drifted.append(name)
+    if added:
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        os.replace(tmp, path)
+    return [f"{client}: tambah {added}" if added else f"{client}: ok"] + [
+        f"{client}: PERINGATAN command berubah untuk {drifted}" for drifted in [drifted] if drifted
+    ]
+
+
+def toml_block(name, command, args=None):
+    lines = ["", f"[mcp_servers.{name}]", f'command = "{command}"']
+    if args:
+        lines.append("args = " + json.dumps(args))
+    lines.append("startup_timeout_sec = 30")
+    return "\n".join(lines) + "\n"
+
+
+def fix_toml(client, path):
+    if not path.exists():
+        return [f"{client}: {path} tidak ada, dilewati"]
+    text = path.read_text()
+    servers = tomllib.loads(text).get("mcp_servers", {})
+    want = {"cmcp": (gw, None), **{n: (nat, [n]) for n in natives}}
+    added, drifted = [], []
+    for name, (command, args) in want.items():
+        if name not in servers:
+            added.append(toml_block(name, command, args))
+        elif servers[name].get("command") != command:
+            drifted.append(name)
+    if added:
+        if not text.endswith("\n"):
+            text += "\n"
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(text + "".join(added))
+        os.replace(tmp, path)
+    return [f"{client}: tambah {[a.splitlines()[1] for a in added]}" if added else f"{client}: ok"] + [
+        f"{client}: PERINGATAN command berubah untuk {drifted}" for drifted in [drifted] if drifted
+    ]
+
+
+report = []
+for client, path in json_files:
+    report += fix_json(client, path)
+for client, path in toml_files:
+    report += fix_toml(client, path)
+print("\n".join(report))
