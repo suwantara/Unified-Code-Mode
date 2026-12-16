@@ -32,6 +32,9 @@ jobs:
           uv venv ~/mcp/paper-search-mcp/.venv --python 3.12
           uv pip install --python ~/mcp/paper-search-mcp/.venv/bin/python paper-search-mcp==0.1.4
 
+      - name: Allow unprivileged user namespaces (bubblewrap)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Build academic image
         run: podman build -t localhost/ucm-academic:1 -f Containerfile .
 

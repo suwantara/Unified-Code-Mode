@@ -57,6 +57,16 @@ class CMCP:
     p = None
     serial = 0
     catalog = None
+    errf = None
+
+    def err_tail(self):
+        if not self.errf:
+            return ""
+        try:
+            self.errf.seek(0)
+            return self.errf.read(2000).decode(errors="replace").strip()
+        except OSError:
+            return ""
 
     async def rpc(self, method, params, notify=False):
         self.serial += 1
@@ -72,24 +82,31 @@ class CMCP:
                 if "error" in answer:
                     raise ValueError(answer["error"].get("message", "RPC error"))
                 return answer["result"]
-        raise RuntimeError("cmcp worker disconnected")
+        tail = self.err_tail()
+        raise RuntimeError("cmcp worker disconnected" + (": " + tail if tail else ""))
 
     async def close(self):
         p, self.p = self.p, None
         self.catalog = None
         await stop(p)
+        if self.errf:
+            self.errf.close()
+            self.errf = None
 
     async def call(self, name, code, limit=LIMIT):
         try:
             if not self.p or self.p.returncode is not None:
                 self.catalog = None
+                if self.errf:
+                    self.errf.close()
+                self.errf = tempfile.TemporaryFile()
                 self.p = await asyncio.create_subprocess_exec(
                     str(ROOT / "cmcp-worker"),
                     await broker.start(),
                     cwd=ROOT,
                     stdin=-1,
                     stdout=-1,
-                    stderr=-3,
+                    stderr=self.errf.fileno(),
                     limit=8 * 1024**2,
                     start_new_session=True,
                 )
