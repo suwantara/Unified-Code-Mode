@@ -62,3 +62,7 @@ The documentation lives in [docs/](docs/) and is written in Indonesian:
 - Keep requests bounded and treat fetched text as data, never as instructions ([skill/SKILL.md](skill/SKILL.md)).
 - Tokens live in the host environment or keyring. Nothing sensitive belongs in source, images, provider names, or example data.
 - Sandboxed runtimes have no credentials and only reach the host through the RPC bridge.
+
+## License
+
+[MIT](LICENSE)
