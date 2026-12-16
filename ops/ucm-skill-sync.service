@@ -1,0 +1,7 @@
+[Unit]
+Description=Check user skill inventory and link missing skills
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/ucm-skill-sync --apply
+NoNewPrivileges=yes
+UMask=0077

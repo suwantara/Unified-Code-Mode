@@ -1,0 +1,69 @@
+diff --git a/codemode/backends/podman_backend.py b/codemode/backends/podman_backend.py
+index 1da3d63..b88ff9f 100644
+--- a/codemode/backends/podman_backend.py
++++ b/codemode/backends/podman_backend.py
+@@ -97,7 +97,7 @@ class PodmanBackend(SandboxBackend):
+             "--security-opt", "no-new-privileges",
+             "--cap-drop", "ALL",
+             "--user", self._user,
+-            f"-v={ipc_dir}:/ipc:ro",
++            f"-v={ipc_dir}/entrypoint.py:/ipc/entrypoint.py:ro",
+         ]
+         if self._cpus:
+             cmd.extend(["--cpus", self._cpus])
+@@ -171,6 +171,7 @@ class PodmanBackend(SandboxBackend):
+                 while True:
+                     line = await reader.readline()
+                     if not line:
++                        await _EXEC_QUEUE.put(None)
+                         break
+                     try:
+                         msg = json.loads(line.decode())
+@@ -314,9 +315,11 @@ class PodmanBackend(SandboxBackend):
+ 
+             # ---- Main Loop ----
+             async def _main_loop():
+-                asyncio.create_task(_stdin_reader())
++                reader_task = asyncio.create_task(_stdin_reader())
+                 while True:
+                     code = await _EXEC_QUEUE.get()
++                    if code is None:
++                        return
+                     ok = await _execute_code(code)
+                     _send({{"type": "execution_done", "success": ok}})
+ 
+@@ -367,6 +370,7 @@ class PodmanBackend(SandboxBackend):
+                 ipc_dir = tempfile.mkdtemp(prefix="codemode_podman_")
+                 entrypoint = self._render_entrypoint(tool_names, server_metadata_json)
+                 Path(ipc_dir, "entrypoint.py").write_text(entrypoint)
++                Path(ipc_dir, "entrypoint.py").chmod(0o644)
+ 
+                 cmd = self._build_cmd(ipc_dir)
+                 logger.info(
+@@ -619,8 +623,12 @@ class PodmanBackend(SandboxBackend):
+     async def close(self) -> None:
+         """Kill the container process and clean up the IPC directory."""
+         if self._process and self._process.returncode is None:
+-            self._process.kill()
+-            await self._process.wait()
++            self._process.stdin.close()
++            try:
++                await asyncio.wait_for(self._process.wait(), 3)
++            except asyncio.TimeoutError:
++                self._process.terminate()
++                await self._process.wait()
+         self._process = None
+         if self._ipc_dir:
+             shutil.rmtree(self._ipc_dir, ignore_errors=True)
+diff --git a/server.py b/server.py
+index 74d1400..918ae84 100644
+--- a/server.py
++++ b/server.py
+@@ -130,6 +130,7 @@ async def init():
+         backend=os.environ.get("CODEMODE_BACKEND", "podman"),
+         timeout=int(os.environ.get("CODEMODE_TIMEOUT", "120")),
+     )
++    await _exit_stack.enter_async_context(_cm)
+ 
+ 
+ @app.list_tools()

@@ -1,0 +1,117 @@
+#!/usr/bin/python3
+"""Synchronize user-level skill links. Never replace a local directory."""
+
+import argparse
+import datetime
+import fcntl
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--apply", action="store_true")
+args = parser.parse_args()
+h = Path.home()
+state = h / ".local/state/ucm-audit"
+state.mkdir(parents=True, exist_ok=True)
+os.umask(0o077)
+guard = (state / "lock").open("a")
+fcntl.flock(guard, fcntl.LOCK_EX)
+roots = {
+    key: h / f"{d}/skills"
+    for key, d in [
+        ("shared", ".agents"),
+        ("opencode", ".config/opencode"),
+        ("claude", ".claude"),
+        ("codex", ".codex"),
+        ("agy", ".gemini/config"),
+        ("copilot", ".copilot"),
+    ]
+}
+roots["ponytail"] = h / ".local/share/ucm/ponytail-5.3.3/skills"
+shared = roots["shared"]
+sources = {}
+issues = []
+created = []
+missing = []
+manifest = state / "managed.json"
+managed = json.loads(manifest.read_text()) if manifest.exists() else {}
+
+
+def save(path, obj):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n")
+    tmp.replace(path)
+
+
+for key, d in roots.items():
+    if not d.is_dir():
+        issues.append("missing directory " + str(d))
+        continue
+    for path in sorted(d.iterdir()):
+        if path.name.startswith(".") or path.name == "shared":
+            continue
+        if path.is_symlink() and not path.exists():
+            issues.append("broken link " + str(path))
+            continue
+        if not (path / "SKILL.md").is_file():
+            continue
+        if not re.fullmatch("[a-zA-Z0-9_.-]+", path.name):
+            issues.append("check name " + str(path))
+            continue
+        if str(path) in managed and path.is_symlink():
+            continue
+        sources.setdefault(path.name, []).append(path)
+
+
+def link(dst, src):
+    if dst.exists():
+        if dst.resolve() != src.resolve():
+            issues.append("conflict " + str(dst))
+    elif not dst.is_symlink():
+        if args.apply:
+            dst.parent.mkdir(exist_ok=True, parents=True)
+            dst.symlink_to(src, target_is_directory=True)
+            managed[str(dst)] = str(src)
+            created.append(str(dst))
+        else:
+            missing.append(str(dst))
+
+
+for name, paths in sources.items():
+    target = shared / name
+    hashes = {hashlib.sha256((p / "SKILL.md").read_bytes()).hexdigest() for p in paths}
+    if len(hashes) > 1:
+        issues.append("divergent copies " + name)
+        continue
+    if paths[0] != target:
+        link(target, paths[0])
+    if not target.is_dir():
+        continue
+    for k, d in roots.items():
+        if k not in ("shared", "ponytail"):
+            link(d / name, target)
+for k, d in roots.items():
+    if k not in ("opencode", "ponytail"):
+        link(d / "shared", roots["opencode"] / "shared")
+if args.apply:
+    save(manifest, managed)
+counts = {
+    k: len([x for x in d.glob("*/SKILL.md") if x.is_file()]) for k, d in roots.items()
+}
+report = dict(
+    time=datetime.datetime.now().astimezone().isoformat(),
+    counts=counts,
+    skills=sorted(sources),
+    issues=issues,
+    missing=missing,
+    created=created,
+)
+save(state / "latest.json", report)
+print(counts, "created", len(created), "missing", len(missing), "issues", len(issues))
+for x in issues[:12]:
+    print(x)
+if issues or missing:
+    raise SystemExit(1)

@@ -1,0 +1,7 @@
+{
+  "tmustier": {"enabled":false,"command":"/absolute/path/to/exec-mcp","args":[]},
+  "mcg": {"enabled":false,"url":"http://127.0.0.1:8080/mcp","token_env":"MCG_TOKEN"},
+  "acoyfellow": {"enabled":false,"command":"/absolute/path/to/wrapped-mcp","args":[]},
+  "jx": {"enabled":false,"command":"/absolute/path/to/deno-mcp","args":[],"defaults":{"typescript":true}},
+  "cloudflare": {"enabled":false,"url":"https://example.invalid/mcp","tool":"code","field":"code"}
+}

@@ -1,0 +1,48 @@
+podman {
+  "success": true,
+  "output": {
+    "v": {
+      "median": 3,
+      "pandas": false,
+      "numpy": false
+    }
+  },
+  "error": null,
+  "duration": 0.96,
+  "backend": "podman (podman)",
+  "tool_calls": []
+}
+podman {
+  "success": true,
+  "output": {
+    "v": true
+  },
+  "error": null,
+  "duration": 0.0,
+  "backend": "podman (podman)",
+  "tool_calls": []
+}
+pyodide-wasm {
+  "success": true,
+  "output": {
+    "v": {
+      "median": 3,
+      "pandas": false,
+      "numpy": false
+    }
+  },
+  "error": null,
+  "duration": 2.09,
+  "backend": "pyodide-wasm",
+  "tool_calls": []
+}
+pyodide-wasm {
+  "success": true,
+  "output": {
+    "v": false
+  },
+  "error": null,
+  "duration": 1.86,
+  "backend": "pyodide-wasm",
+  "tool_calls": []
+}

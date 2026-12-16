@@ -1,0 +1,7 @@
+tools [('fs', 16), ('fetch', 6), ('paper', 71)] 2 tokens 20089 491
+search tokens 387
+files 1 aggregate False median/p95 ms [(1.302, 2.758), (7.192, 8.886)] payload tokens [1631, 1874]
+files 4 aggregate True median/p95 ms [(3.439, 5.813), (8.983, 10.138)] payload tokens [6524, 156]
+batch median/p95 ms 1.16 1.782 tokens 6568
+paper get_search_cache_status matched 194 chars
+fetch fetch_text matched 1068 chars

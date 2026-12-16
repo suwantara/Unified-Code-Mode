@@ -1,0 +1,16 @@
+numpy
+pandas
+scipy
+scikit-learn
+statsmodels
+matplotlib
+seaborn
+openpyxl
+python-docx
+pypdf
+python-pptx
+pillow
+reportlab
+beautifulsoup4
+lxml
+sympy

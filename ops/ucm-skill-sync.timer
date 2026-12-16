@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily user skill inventory
+[Timer]
+OnCalendar=*-*-* 08:00:00
+Persistent=true
+OnStartupSec=5min
+[Install]
+WantedBy=timers.target

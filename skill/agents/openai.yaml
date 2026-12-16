@@ -1,0 +1,3 @@
+interface:
+  display_name: "Unified Code Mode"
+  short_description: "Use TypeScript and academic Python with a shared MCP catalog"

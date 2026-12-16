@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+export PATH="$HOME/.config/FlyEnv/env/node/bin:/usr/bin:/bin"
+base="$HOME/.local/share/ucm/native"
+node="$HOME/.config/FlyEnv/env/node/bin/node"
+case "$1" in
+ github)
+    if [ -z "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ]; then
+        GITHUB_PERSONAL_ACCESS_TOKEN="${GITHUB_TOKEN:-$(/usr/bin/gh auth token --hostname github.com)}"
+        export GITHUB_PERSONAL_ACCESS_TOKEN
+    fi
+    exec "$node" "$base/github/node_modules/@modelcontextprotocol/server-github/dist/index.js";;
+ dokploy|dokploy-*)
+    export DOKPLOY_TOOL_PRESET=deploy
+    set -a
+    . "$HOME/.config/opencode/$1.env"
+    set +a
+    exec "$node" "$base/dokploy/node_modules/@dokploy/mcp/build/index.js";;
+ bps)
+    BPS_API_KEY="$(/usr/bin/secret-tool lookup service opencode account bps)"
+    test -n "$BPS_API_KEY"
+    export BPS_API_KEY
+    exec "$node" "$base/bps/node_modules/bps-mcp-server/dist/index.js";;
+ perplexity)
+    PERPLEXITY_API_KEY="${PERPLEXITY_API_KEY:-$(/usr/bin/secret-tool lookup service opencode account perplexity 2>/dev/null || true)}"
+    test -n "$PERPLEXITY_API_KEY" || { echo "Perplexity key not configured" >&2; exit 78; }
+    export PERPLEXITY_API_KEY
+    exec "$node" "$base/perplexity/node_modules/@perplexity-ai/mcp-server/dist/index.js";;
+ zotero)
+    export ZOTERO_LOCAL=true ZOTERO_MCP_TOOLSETS=all
+    exec "$HOME/.local/bin/zotero-mcp" serve;;
+ *) exit 64;;
+esac
