@@ -21,6 +21,17 @@ jobs:
       - name: Prepare host dependencies and patched codemode-lite
         run: ./prepare.sh
 
+      - name: Build cmcp from pinned upstream revision
+        run: |
+          git clone -q https://github.com/assimelha/cmcp.git /tmp/cmcp-src
+          git -C /tmp/cmcp-src checkout -q 2bf2e58
+          cargo install --locked --path /tmp/cmcp-src
+
+      - name: Prepare paper-search-mcp virtualenv
+        run: |
+          uv venv ~/mcp/paper-search-mcp/.venv --python 3.12
+          uv pip install --python ~/mcp/paper-search-mcp/.venv/bin/python paper-search-mcp==0.1.4
+
       - name: Build academic image
         run: podman build -t localhost/ucm-academic:1 -f Containerfile .
 
