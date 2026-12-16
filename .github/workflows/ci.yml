@@ -31,6 +31,8 @@ jobs:
         run: |
           uv venv ~/mcp/paper-search-mcp/.venv --python 3.12
           uv pip install --python ~/mcp/paper-search-mcp/.venv/bin/python paper-search-mcp==0.1.4
+          uv pip install --target ~/mcp/paper-search-mcp --no-deps paper-search-mcp==0.1.4
+          cp -r ~/mcp/paper-search-mcp/.venv/lib/python3.12/site-packages/paper_search_mcp ~/mcp/paper-search-mcp/
 
       - name: Prepare cmcp hybrid node_modules (fetch server deps)
         run: |
