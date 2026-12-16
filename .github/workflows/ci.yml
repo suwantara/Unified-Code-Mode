@@ -29,7 +29,8 @@ jobs:
 
       - name: Prepare paper-search-mcp virtualenv
         run: |
-          uv venv ~/mcp/paper-search-mcp/.venv --python /usr/bin/python3.12
+          uv venv ~/mcp/paper-search-mcp/.venv --python 3.12
+          for p in python python3; do ln -sf /usr/bin/python3 ~/mcp/paper-search-mcp/.venv/bin/$p; done
           uv pip install --python ~/mcp/paper-search-mcp/.venv/bin/python 'paper-search-mcp @ git+https://github.com/openags/paper-search-mcp@cab1b5c' fastmcp==3.4.2 mcp==1.27.2
           uv pip install --target ~/mcp/paper-search-mcp --no-deps 'paper-search-mcp @ git+https://github.com/openags/paper-search-mcp@cab1b5c'
 
