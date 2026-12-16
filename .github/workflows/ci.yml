@@ -29,8 +29,8 @@ jobs:
 
       - name: Prepare paper-search-mcp virtualenv
         run: |
-          uv venv ~/mcp/paper-search-mcp/.venv --python 3.12
-          uv pip install --python ~/mcp/paper-search-mcp/.venv/bin/python paper-search-mcp==0.1.4
+          uv venv ~/mcp/paper-search-mcp/.venv --python /usr/bin/python3.12
+          uv pip install --python ~/mcp/paper-search-mcp/.venv/bin/python paper-search-mcp==0.1.4 fastmcp==3.4.2 mcp==1.27.2
           uv pip install --target ~/mcp/paper-search-mcp --no-deps paper-search-mcp==0.1.4
 
       - name: Prepare cmcp hybrid node_modules (fetch server deps)

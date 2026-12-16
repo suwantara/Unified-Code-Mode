@@ -4,7 +4,7 @@ root=$(dirname "$(readlink -f "$0")")
 D="$HOME/.local/share/cmcp/hybrid"
 P="$HOME/mcp/paper-search-mcp"
 cmcp="${UCM_CMCP:-$(command -v cmcp || true)}"
-node="${UCM_NODE:-$(command -v node || true)}"
+node="$(readlink -f "${UCM_NODE:-$(command -v node || true)}")"
 [ -x "$cmcp" ] || { echo "cmcp binary not found in PATH (set UCM_CMCP)" >&2; exit 64; }
 [ -x "$node" ] || { echo "node not found in PATH (set UCM_NODE)" >&2; exit 64; }
 # Multiarch distros (Ubuntu/Debian) put the ELF loader in /usr/lib/x86_64-linux-gnu,
