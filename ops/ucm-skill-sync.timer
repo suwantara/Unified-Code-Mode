@@ -4,5 +4,6 @@ Description=Daily user skill inventory
 OnCalendar=*-*-* 08:00:00
 Persistent=true
 OnStartupSec=5min
+OnUnitActiveSec=6h
 [Install]
 WantedBy=timers.target
