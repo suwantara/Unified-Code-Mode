@@ -34,7 +34,7 @@ async def main():
             return txt
 
         names = json.loads(await call(name="search"))
-        assert "paper.get_search_cache_status" in names and "fetch.fetch_text" in names
+        assert "paper.get_search_cache_status" in names and "fetch.fetch_text" in names, names
         assert {
             "bps.list_domains",
             "zotero.zotero_get_recent",
