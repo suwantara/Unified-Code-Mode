@@ -25,7 +25,7 @@ jobs:
         run: podman build -t localhost/ucm-academic:1 -f Containerfile .
 
       - name: Protocol smoke test (TypeScript and Python runtimes)
-        run: "$HOME/.local/share/ucm/venv/bin/python" tests/smoke.py ./launch
+        run: $HOME/.local/share/ucm/venv/bin/python tests/smoke.py ./launch
 
       - name: Adapter contract tests
-        run: "$HOME/.local/share/ucm/venv/bin/python" tests/adapters.py
+        run: $HOME/.local/share/ucm/venv/bin/python tests/adapters.py
