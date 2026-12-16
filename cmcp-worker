@@ -7,9 +7,13 @@ cmcp="${UCM_CMCP:-$(command -v cmcp || true)}"
 node="${UCM_NODE:-$(command -v node || true)}"
 [ -x "$cmcp" ] || { echo "cmcp binary not found in PATH (set UCM_CMCP)" >&2; exit 64; }
 [ -x "$node" ] || { echo "node not found in PATH (set UCM_NODE)" >&2; exit 64; }
+# Multiarch distros (Ubuntu/Debian) put the ELF loader in /usr/lib/x86_64-linux-gnu,
+# so bind /lib64 as-is there; elsewhere symlink it to /usr/lib.
+lib64_args="--symlink usr/lib /lib64"
+[ -e /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 ] && lib64_args="--ro-bind /lib64 /lib64"
 exec /usr/bin/bwrap --die-with-parent --new-session --unshare-pid --unshare-ipc --unshare-uts \
  --clearenv --setenv HOME /tmp/home --setenv PATH /app:/usr/bin --setenv LANG C.UTF-8 --setenv PYTHONPATH /paper --setenv PYTHONDONTWRITEBYTECODE 1 \
- --ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/lib /lib64 --symlink usr/bin /bin \
+ --ro-bind /usr /usr --symlink usr/lib /lib $lib64_args --symlink usr/bin /bin \
  --ro-bind /etc/ssl /etc/ssl --ro-bind-try /etc/ca-certificates /etc/ca-certificates --ro-bind /etc/hosts /etc/hosts --ro-bind /etc/resolv.conf /etc/resolv.conf --ro-bind /etc/nsswitch.conf /etc/nsswitch.conf \
  --dev /dev --proc /proc --tmpfs /tmp --dir /tmp/home \
  --ro-bind "$cmcp" /app/cmcp --ro-bind "$node" /app/node \
